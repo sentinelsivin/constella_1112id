@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Constella</title>
+<meta name="claude:search" content="Constella — приложение для фотопрогулок: оно раздаёт задания-карты вроде «найди случайную симметрию», а каждая прогулка становится созвездием на карте личной галактики. Карту можно приближать от галактики к туманностям тем (цвет, свет, форма, город, природа), к созвездиям и отдельным снимкам; звёзды окрашены главным цветом фото. В конце прогулки собирается фотосерия: созвездие, плёнка или сетка. Тёмный космический стиль с переливом и зерном, похоже на звёздную карту из космической игры или фото-квест.">
+<meta name="theme-color" content="#050508">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Галактика: главный экран -->
+<section class="screen map-screen" id="home">
+  <canvas id="galaxy" aria-label="Карта твоей фотогалактики"></canvas>
+  <header class="map-top">
+    <div class="map-title">
+      <h1 class="logo small">Constella</h1>
+      <nav class="crumbs" id="crumbs" aria-label="Где ты на карте"></nav>
+    </div>
+    <div class="top-btns">
+      <button class="icon-btn" id="zoomOut" aria-label="Отдалиться" hidden>−</button>
+      <button class="icon-btn wide" id="atlasBtn">Атлас</button>
+      <button class="icon-btn" id="menuBtn" aria-label="Меню: копия, настройки">⋯</button>
+    </div>
+  </header>
+  <div class="replay-bar" id="replayBar" hidden>
+    <span id="replayLabel">Галактика за год</span>
+    <button class="btn" id="replayStop">Стоп</button>
+  </div>
+  <div class="empty-hint" id="emptyHint" hidden>
+    <p>Твоя галактика пока тёмная.<br>Первая прогулка зажжёт первое созвездие.</p>
+  </div>
+  <div class="map-panel" id="mapPanel"></div>
+</section>
+
+<!-- Раздача заданий -->
+<section class="screen" id="deal" hidden>
+  <div class="floaters" data-floaters aria-hidden="true"></div>
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="Назад">←</button>
+    <div>
+      <h2 class="title">Твой расклад</h2>
+      <p class="sub" id="dealSub">Не нравится карта — нажми ↻</p>
+    </div>
+    <div class="view-toggle" id="dealView" role="group" aria-label="Вид расклада">
+      <button data-v="sky" aria-label="Созвездием">✦</button><button data-v="list" aria-label="Списком">☰</button>
+    </div>
+  </header>
+  <div class="nebs" id="nebs" role="tablist" aria-label="Туманность"></div>
+  <div class="moods" id="decks" role="tablist" aria-label="Колода"></div>
+  <div class="deck-note" id="deckNote"></div>
+  <div class="cons-head" id="consHead"></div>
+  <div class="friend" id="friendBanner" hidden>✦ Расклад от друга: задания те же, что у него. Карты не меняются — так честнее сравнивать.</div>
+  <svg class="sky deal-sky" id="dealSky" viewBox="0 0 360 250" aria-label="Созвездие расклада"></svg>
+  <div class="deal-card" id="dealCard"></div>
+  <div class="cards" id="cards"></div>
+  <button class="link-btn" id="shareDeal">Отправить этот расклад другу</button>
+  <div class="foot">
+    <button class="btn ghost" id="reshuffle">Перетасовать</button>
+    <button class="btn primary" id="goHunt">Выходим</button>
+  </div>
+</section>
+
+<!-- Охота -->
+<section class="screen" id="hunt" hidden>
+  <div class="floaters" data-floaters aria-hidden="true"></div>
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="К карте">←</button>
+    <div>
+      <h2 class="title">Охота идёт</h2>
+      <p class="readout" id="progress"></p>
+    </div>
+  </header>
+  <div class="map">
+    <svg class="sky big-sky" id="huntSky" viewBox="0 0 360 250" role="img" aria-label="Созвездие прогулки"></svg>
+  </div>
+  <article class="task" id="task"></article>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+  <input type="file" id="galIn" accept="image/*" hidden>
+</section>
+
+<!-- Готовая серия -->
+<section class="screen" id="result" hidden>
+  <div class="floaters" data-floaters aria-hidden="true"></div>
+  <header class="bar">
+    <button class="icon-btn" id="resultBack" aria-label="Назад">←</button>
+    <div>
+      <h2 class="title">Поделиться</h2>
+      <p class="sub" id="resultSub"></p>
+    </div>
+  </header>
+  <div class="moods formats" id="formats" role="tablist" aria-label="Куда"></div>
+  <div class="moods sub-tabs" id="layouts" role="tablist" aria-label="Вид"></div>
+  <div class="card-opts" id="cardOpts"></div>
+  <div class="poster" id="posterBox"><img id="posterImg" alt="Готовая фотосерия"><canvas id="storyCv" class="story-cv" hidden></canvas></div>
+  <div class="slides" id="slides" hidden></div>
+  <div class="slide-nav" id="slideNav" hidden>
+    <button data-d="-1" aria-label="Предыдущий слайд">‹</button><span id="slideCount"></span><button data-d="1" aria-label="Следующий слайд">›</button>
+  </div>
+  <p class="hint" id="shareHint"></p>
+  <button class="link-btn" id="rawBtn">Скачать фото без оформления</button>
+  <div class="foot">
+    <button class="btn ghost" id="toMap">На карту</button>
+    <button class="btn primary" id="saveBtn">Сохранить картинку</button>
+  </div>
+  <button class="link-danger" id="deleteWalk">Удалить прогулку</button>
+</section>
+
+<!-- Атлас заданий -->
+<section class="screen" id="atlas" hidden>
+  <div class="floaters" data-floaters aria-hidden="true"></div>
+  <header class="bar">
+    <button class="icon-btn" id="atlasBack" aria-label="Назад">←</button>
+    <div>
+      <h2 class="title" id="atlasTitle">Атлас</h2>
+      <p class="sub" id="atlasSub"></p>
+    </div>
+  </header>
+  <div id="atlasBody"></div>
+</section>
+
+<input type="file" id="backupIn" accept=".zip,application/zip" hidden>
+
+<!-- Звезда крупно -->
+<div class="sheet-back" id="sheetBack" hidden></div>
+<aside class="sheet" id="sheet" hidden aria-modal="true" role="dialog" aria-label="Кадр"></aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="en-data.js"></script>
+<script src="en-ui.js"></script>
+<script src="i18n.js"></script>
+<script src="sky.js"></script>
+<script src="data.js"></script>
+<script src="exif.js"></script>
+<script src="backup.js"></script>
+<script src="sound.js"></script>
+<script src="palettes.js"></script>
+<script src="galaxy.js"></script>
+<script src="native.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
